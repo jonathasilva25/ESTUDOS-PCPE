@@ -760,12 +760,11 @@ function apagarTudo(){
 }
 
 /* ---------- Sincronização entre aparelhos (Supabase) ---------- */
-// Preencha com os dados de Project Settings, API do seu projeto Supabase.
 const SUPA_URL = 'https://ihkggtstwznufzfrmqey.supabase.co';
 const SUPA_KEY = 'sb_publishable_TRdpJRS-RLSf-faGgsfL-w_3Oe_h7DW';
 const SYNC_ATIVO = !SUPA_URL.includes('SEU-PROJETO');
 const sb = (SYNC_ATIVO && window.supabase) ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
-let usuario = null, timerSync = null;
+let usuario = null, timerSync = null, canal = null;
 
 function msgSync(t){ const el=document.getElementById('sync-msg'); if(el) el.textContent=t; }
 function agendarSync(){ if(!sb||!usuario) return; clearTimeout(timerSync); timerSync=setTimeout(enviar,1500); }
@@ -779,6 +778,13 @@ async function enviar(){
   msgSync(error ? 'Erro ao sincronizar: '+error.message : 'Sincronizado às '+new Date().toLocaleTimeString('pt-BR'));
 }
 
+// Aplica uma versão vinda da nuvem sem reenviá-la (evita loop entre aparelhos)
+function aplicarRemoto(dados, remoto){
+  S = Object.assign(padrao(), dados, {cron:S.cron, atualizado:remoto});
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+  renderTudo();
+}
+
 async function baixar(){
   if(!sb||!usuario) return;
   const {data, error} = await sb.from('progresso').select('dados, atualizado_em').eq('user_id', usuario.id).maybeSingle();
@@ -786,13 +792,28 @@ async function baixar(){
   if(!data){ await enviar(); return; }
   const remoto = new Date(data.atualizado_em).getTime();
   if(remoto > (S.atualizado||0)){
-    // a versão da nuvem é mais recente: ela passa a valer neste aparelho
-    S = Object.assign(padrao(), data.dados, {cron:S.cron, atualizado:remoto});
-    try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
-    renderTudo(); msgSync('Dados trazidos da nuvem.');
+    aplicarRemoto(data.dados, remoto);
+    msgSync('Dados trazidos da nuvem.');
   } else {
     await enviar(); // este aparelho tem a versão mais recente
   }
+}
+
+// Escuta alterações feitas em outro aparelho e aplica na hora
+function ouvirMudancas(){
+  if(!sb||!usuario) return;
+  if(canal) sb.removeChannel(canal);
+  canal = sb.channel('progresso-'+usuario.id)
+    .on('postgres_changes', {event:'*', schema:'public', table:'progresso', filter:'user_id=eq.'+usuario.id}, payload => {
+      const reg = payload.new;
+      if(!reg || !reg.dados) return;
+      const remoto = new Date(reg.atualizado_em).getTime();
+      if(remoto > (S.atualizado||0)){
+        aplicarRemoto(reg.dados, remoto);
+        msgSync('Atualizado a partir de outro aparelho às '+new Date().toLocaleTimeString('pt-BR'));
+      }
+    })
+    .subscribe();
 }
 
 async function entrar(){
@@ -803,7 +824,11 @@ async function entrar(){
   msgSync(error ? 'Erro: '+error.message : 'Link enviado para '+email+'. Abra o e-mail e clique no link.');
 }
 
-async function sair(){ if(sb) await sb.auth.signOut(); usuario=null; rDados(); }
+async function sair(){
+  if(sb) await sb.auth.signOut();
+  if(canal && sb){ sb.removeChannel(canal); canal=null; }
+  usuario=null; rDados();
+}
 
 function rDados(){
   const box=document.getElementById('sync-box'); if(!box) return;
@@ -813,7 +838,7 @@ function rDados(){
   }
   box.innerHTML = usuario
     ? `<h3>Sincronização</h3>
-       <p class="muted">Conectado como <b>${esc(usuario.email)}</b>. Os dados são enviados automaticamente a cada alteração.</p>
+       <p class="muted">Conectado como <b>${esc(usuario.email)}</b>. As alterações feitas em outro aparelho aparecem automaticamente.</p>
        <div class="inline"><button class="quiet" onclick="enviar()">Sincronizar agora</button><button class="quiet" onclick="sair()">Sair</button><span class="muted" id="sync-msg"></span></div>`
     : `<h3>Sincronização entre aparelhos</h3>
        <p class="muted">Entre com seu e-mail para usar o mesmo progresso no celular e no computador. Você recebe um link, sem senha.</p>
@@ -822,9 +847,15 @@ function rDados(){
 
 if(sb){
   sb.auth.onAuthStateChange((_ev, sess)=>{
+    const anterior = usuario?.id;
     usuario = sess?.user || null;
     rDados();
-    if(usuario) baixar();
+    if(usuario && usuario.id !== anterior){ baixar(); ouvirMudancas(); }
+    if(!usuario && canal){ sb.removeChannel(canal); canal=null; }
+  });
+  // Ao voltar para a aba, confere a nuvem também (reforço caso a conexão tenha caído)
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState === 'visible' && usuario) baixar();
   });
 } else {
   rDados();

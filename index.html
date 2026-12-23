@@ -634,8 +634,8 @@ function apagarTudo(){
 
 /* ---------- Sincronização entre aparelhos (Supabase) ---------- */
 // Preencha com os dados de Project Settings, API do seu projeto Supabase.
-const SUPA_URL = 'https://SEU-PROJETO.supabase.co';
-const SUPA_KEY = 'SUA-CHAVE-PUBLICA-ANON';
+const SUPA_URL = 'https://ihkggtstwznufzfrmqey.supabase.co';
+const SUPA_KEY = 'sb_publishable_TRdpJRS-RLSf-faGgsfL-w_3Oe_h7DW';
 const SYNC_ATIVO = !SUPA_URL.includes('SEU-PROJETO');
 const sb = (SYNC_ATIVO && window.supabase) ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
 let usuario = null, timerSync = null;

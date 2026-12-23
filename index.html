@@ -261,7 +261,7 @@ tbody tr:last-child td{border-bottom:0}
 <!-- EDITAL -->
 <section id="edital">
   <h1>Edital e conteúdos</h1>
-  <p class="lede">Marque o estado de cada tópico conforme você avança. Os tópicos são uma base geral. Confira os itens exatos no edital quando ele sair e ajuste aqui.</p>
+  <p class="lede">Conteúdo programático do edital do cargo de Agente de Polícia. Marque o estado de cada item conforme você avança.</p>
   <div id="edital-lista"></div>
 </section>
 
@@ -379,6 +379,83 @@ tbody tr:last-child td{border-bottom:0}
 <script>
 /* ---------- Edital: matérias, pesos e tópicos ---------- */
 const MAT = [
+  {id:'leg', nome:'Legislação estadual', peso:2, topicos:[
+    'Constituição do Estado de Pernambuco (arts. 101 a 105-B)',
+    'Lei 6.425/1972 (Estatuto do Policial Civil)',
+    'Lei 6.123/1968 (Estatuto do Servidor do Estado de Pernambuco)',
+    'Lei Complementar 137/2008','Lei Complementar 317/2015']},
+  {id:'con', nome:'Direito Constitucional', peso:2, topicos:[
+    'Constituição Federal de 1988: princípios fundamentais e poderes constituintes',
+    'Aplicabilidade das normas constitucionais','Direitos e garantias fundamentais',
+    'Organização político-administrativa do Estado (União, estados, DF, municípios e territórios)',
+    'Administração pública e servidores públicos','Poder Executivo','Poder Legislativo','Poder Judiciário',
+    'Funções essenciais à justiça (Ministério Público, Advocacia pública e Defensoria Pública)',
+    'Defesa do Estado e das instituições democráticas',
+    'Segurança pública na Constituição do Estado de Pernambuco']},
+  {id:'adm', nome:'Direito Administrativo', peso:2, topicos:[
+    'Estado, governo e administração pública','Ato administrativo',
+    'Poderes da administração (hierárquico, disciplinar, regulamentar e de polícia)',
+    'Uso e abuso do poder','Regime jurídico-administrativo e princípios expressos e implícitos',
+    'Responsabilidade civil do Estado','Serviços públicos',
+    'Organização administrativa (centralização, descentralização, administração direta e indireta)',
+    'Controle da administração (administrativo, judicial e legislativo)','Improbidade administrativa',
+    'Processo administrativo','Licitações e contratos administrativos',
+    'Agente público, cargo, emprego e função pública']},
+  {id:'pen', nome:'Direito Penal', peso:3, topicos:[
+    'Princípios básicos','Crime e contravenção penal',
+    'Aplicação da lei penal (tempo, espaço, territorialidade e extraterritorialidade)',
+    'Contagem de prazo e irretroatividade da lei penal','Crimes contra a pessoa',
+    'Crimes contra o patrimônio','Crimes contra a dignidade sexual',
+    'Crimes contra a administração pública','Crimes hediondos (Lei 8.072/1990)',
+    'Crimes resultantes de preconceito de raça ou cor (Lei 7.716/1989)',
+    'Crimes de abuso de autoridade (Lei 13.869/2019)','Crimes de tortura (Lei 9.455/1997)',
+    'Estatuto da Criança e do Adolescente (Lei 8.069/1990)',
+    'Organizações criminosas (Lei 12.850/2013)','Crimes de trânsito (Lei 9.503/1997)',
+    'Violência doméstica contra a mulher (Lei 11.340/2006)','Lei de drogas (Lei 11.343/2006)',
+    'Violência doméstica contra criança e adolescente (Lei 14.344/2022)',
+    'Crimes ambientais (Lei 9.605/1998)','Estatuto do Desarmamento (Lei 10.826/2003)',
+    'Disposições constitucionais aplicáveis ao direito penal']},
+  {id:'ppe', nome:'Processo Penal', peso:3, topicos:[
+    'Aplicação da lei processual no tempo, no espaço e em relação às pessoas','Inquérito policial',
+    'Provas (exame de corpo de delito, perícias, interrogatório, testemunhas, reconhecimento, busca e apreensão, entre outras)',
+    'Prisão e liberdade provisória','Medidas cautelares diversas da prisão',
+    'Prisão temporária (Lei 7.960/1989)','Juizados especiais criminais (Lei 9.099/1995)',
+    'Investigação criminal (Lei 12.830/2013)','Disposições constitucionais aplicáveis ao processo penal']},
+  {id:'por', nome:'Língua Portuguesa', peso:2, topicos:[
+    'Compreensão e interpretação de textos de gêneros variados','Reconhecimento de tipos e gêneros textuais',
+    'Ortografia oficial','Mecanismos de coesão textual (referenciação, substituição, conectores e sequenciação)',
+    'Emprego de tempos e modos verbais',
+    'Estrutura morfossintática do período (classes de palavras, coordenação e subordinação)',
+    'Pontuação','Concordância verbal e nominal','Regência verbal e nominal','Crase',
+    'Colocação dos pronomes átonos','Reescrita de frases e parágrafos',
+    'Correspondência oficial (Manual de Redação da Presidência da República)']},
+  {id:'inf', nome:'Informática', peso:1, topicos:[
+    'Windows (janelas, pastas e arquivos, configurações básicas, Windows Explorer)',
+    'Word (formatação, listas e colunas, tabelas, estilos, cabeçalhos e rodapés, configuração de página)',
+    'Excel (referências absolutas e relativas, funções, formatação, classificação de dados, gráficos)',
+    'PowerPoint (criação de apresentações, objetos, slide mestre, animações, integração com Word e Excel)',
+    'Redes e internet (navegadores, e-mail, segurança, antivírus, criptografia, backup e nuvem)']},
+  {id:'rl', nome:'Raciocínio lógico', peso:1, topicos:[
+    'Conjuntos numéricos e sistema legal de medidas','Razões, proporções, regras de três e porcentagens',
+    'Equações e inequações de 1º e 2º graus e sistemas lineares','Funções e gráficos',
+    'Princípios de contagem e probabilidade','Progressões aritméticas e geométricas',
+    'Lógica de argumentação (analogias, inferências, deduções e conclusões)',
+    'Lógica sentencial: proposições, tabelas-verdade, equivalências e leis de De Morgan',
+    'Diagramas lógicos e operações com conjuntos','Lógica de primeira ordem',
+    'Problemas aritméticos, geométricos e matriciais']},
+  {id:'cont', nome:'Contabilidade geral', peso:1, topicos:[
+    'Conceitos, objetivos e finalidades da contabilidade','Patrimônio e equação fundamental do patrimônio',
+    'Atos e fatos administrativos','Contas, plano de contas e escrituração',
+    'Regimes de competência e de caixa',
+    'Contabilização de operações diversas (juros, tributos, folha, compras, vendas e depreciação)',
+    'Balancete de verificação','Balanço patrimonial','Demonstração do resultado do exercício',
+    'Normas Brasileiras de Contabilidade']},
+  {id:'est', nome:'Estatística', peso:1, topicos:[
+    'Estatística descritiva e análise exploratória de dados',
+    'Probabilidade: definições básicas, axiomas e probabilidade condicional',
+    'Técnicas de amostragem e tamanho amostral']}
+];
+const MAT_LEGADO = [
   {id:'pen', nome:'Direito Penal', peso:3, topicos:[
     'Princípios e aplicação da lei penal','Fato típico e tipicidade','Ilicitude e excludentes',
     'Culpabilidade','Concurso de pessoas','Crimes contra a pessoa',
@@ -412,7 +489,7 @@ const MAT = [
     'Constituição do Estado de Pernambuco','Estrutura da Polícia Civil de PE',
     'Estatuto e carreira dos policiais civis de PE (conferir no edital)']}
 ];
-const BY = Object.fromEntries(MAT.map(m=>[m.id,m]));
+const BY = Object.fromEntries([...MAT_LEGADO,...MAT].map(m=>[m.id,m]));
 const TOT = MAT.reduce((a,m)=>a+m.topicos.length,0);
 const STATUS = [['pendente','Pendente'],['estudando','Estudando'],['revisado','Revisado'],['dominado','Dominado']];
 const CICLO = (()=>{const out=[];const max=Math.max(...MAT.map(m=>m.peso));

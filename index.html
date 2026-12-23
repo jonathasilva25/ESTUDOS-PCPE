@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14202e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PCPE">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<title>Estudos PCPE — Sistema de preparação</title>
+<style>
+:root{
+  --paper:#eef1f4; --card:#ffffff; --ink:#14202e; --mut:#5b6878;
+  --rust:#b4532a; --ok:#2f6b4f; --warn:#8a6a12; --bad:#a3282e; --line:#d5dbe3;
+  --serif:Georgia,"Times New Roman",serif; --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--paper:#0e141c;--card:#161e29;--ink:#e7ecf2;--mut:#98a4b3;--rust:#e0875c;--ok:#6fbf93;--warn:#e0c26a;--bad:#f08a8f;--line:#2a3544}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans)}
+h1,h2,h3{font-family:var(--serif);font-weight:normal;margin:0 0 .6em;letter-spacing:-.01em}
+h1{font-size:26px} h2{font-size:21px} h3{font-size:17px}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{border-right:1px solid var(--line);padding:22px 16px;position:sticky;top:0;height:100vh;background:var(--card)}
+aside .brand{font-family:var(--serif);font-size:18px;margin-bottom:18px;line-height:1.25}
+aside .brand small{display:block;font:12px var(--sans);color:var(--mut);margin-top:4px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 10px;border-radius:6px;color:var(--ink);cursor:pointer;font:inherit}
+nav button:hover{background:var(--paper)}
+nav button.on{background:var(--paper);box-shadow:inset 3px 0 0 var(--rust);font-weight:600}
+main{padding:28px clamp(16px,3vw,40px);max-width:1080px;width:100%}
+section{display:none} section.on{display:block}
+.lede{color:var(--mut);margin:-4px 0 22px;max-width:62ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:18px 20px;margin-bottom:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.stat{border-top:2px solid var(--ink);padding-top:10px}
+.stat b{display:block;font:600 26px var(--serif)}
+.stat span{color:var(--mut);font-size:13px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inherit}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.form .wide{grid-column:span 2}
+button.primary{background:var(--ink);color:var(--card);border:0;border-radius:4px;padding:9px 16px;cursor:pointer;font:inherit}
+button.quiet{background:none;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:7px 12px;cursor:pointer;font:inherit}
+button:hover{opacity:.85}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:12px;padding:8px 6px;border-bottom:1px solid var(--ink)}
+td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:90px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.muted{color:var(--mut);font-size:13px}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border:1px solid var(--line);border-radius:3px;color:var(--mut)}
+.week{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.day{border:1px solid var(--line);border-radius:4px;padding:10px;background:var(--card)}
+.day h3{font:600 13px var(--sans);color:var(--mut);margin-bottom:8px}
+.day .blk{font-size:14px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.day .blk:last-child{border-bottom:0}
+.rest{color:var(--mut);font-style:italic}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.relogio{font:600 48px var(--serif);letter-spacing:.02em;margin:6px 0 14px}
+.meta{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:6px 0 4px}
+.meta i{display:block;height:100%;background:var(--rust)}
+.chart{width:100%;height:auto}
+.inline{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.file{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:4px;cursor:pointer;color:var(--ink)}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}
+  aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px}
+  aside .brand{margin-bottom:8px}
+  nav{display:flex;gap:4px;overflow-x:auto}
+  nav button{width:auto;white-space:nowrap}
+  nav button.on{box-shadow:inset 0 -2px 0 var(--rust)}
+  .cols2{grid-template-columns:1fr}
+  .form .wide{grid-column:auto}
+  .relogio{font-size:38px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand">Preparação PCPE<small>Polícia Civil de Pernambuco</small></div>
+  <nav>
+    <button data-s="inicio" class="on">Painel</button>
+    <button data-s="horas">Cronômetro e horas</button>
+    <button data-s="edital">Edital</button>
+    <button data-s="ciclo">Ciclo</button>
+    <button data-s="semana">Cronograma</button>
+    <button data-s="simulados">Simulados</button>
+    <button data-s="questoes">Questões</button>
+    <button data-s="erros">Caderno de erros</button>
+    <button data-s="revisao">Revisão</button>
+    <button data-s="dados">Dados</button>
+  </nav>
+</aside>
+<main>
+
+<!-- PAINEL -->
+<section id="inicio" class="on">
+  <h1>Painel</h1>
+  <p class="lede">Um resumo do que foi feito e do que precisa de atenção agora. Tudo é salvo automaticamente neste navegador.</p>
+  <div class="panel">
+    <div class="form">
+      <div><label for="prova">Data da prova (quando o edital sair)</label>
+        <input type="date" id="prova" onchange="S.prova=this.value;salvar();rInicio()"></div>
+      <div class="muted" style="grid-column:span 2">Sem data definida? Deixe em branco.</div>
+    </div>
+  </div>
+  <div id="banner"></div>
+  <div class="stats" id="stats"></div>
+  <div class="cols2">
+    <div class="panel"><h3>Próximo bloco do ciclo</h3><div id="proximo"></div></div>
+    <div class="panel"><h3>Reforçar agora</h3><div id="reforco"></div></div>
+  </div>
+</section>
+
+<!-- CRONÔMETRO E HORAS -->
+<section id="horas">
+  <h1>Cronômetro e horas</h1>
+  <p class="lede">Inicie o cronômetro ao começar a estudar e encerre ao terminar. Sessões com menos de 1 minuto não são salvas. Se você fechar a página com o cronômetro rodando, ele continua contando quando voltar.</p>
+  <div class="panel" id="cron-box"></div>
+  <div class="panel" id="totais"></div>
+  <div class="cols2">
+    <div class="panel"><h3>Horas por semana (últimas 8)</h3><div id="grafico-horas"></div></div>
+    <div class="panel"><h3>Horas por matéria</h3><div class="scroll" id="horas-materia"></div></div>
+  </div>
+  <div class="panel"><h3>Sessões registradas</h3><div class="scroll" id="sessoes"></div></div>
+</section>
+
+<!-- EDITAL -->
+<section id="edital">
+  <h1>Edital e conteúdos</h1>
+  <p class="lede">Marque o estado de cada tópico conforme você avança. Os tópicos são uma base geral. Confira os itens exatos no edital quando ele sair e ajuste aqui.</p>
+  <div id="edital-lista"></div>
+</section>
+
+<!-- CICLO -->
+<section id="ciclo">
+  <h1>Ciclo de estudos</h1>
+  <p class="lede">Cada matéria aparece de acordo com o seu peso, e a mesma matéria não se repete em blocos seguidos. Um bloco equivale a 1 hora.</p>
+  <div class="panel"><div id="ciclo-tabela"></div></div>
+</section>
+
+<!-- CRONOGRAMA -->
+<section id="semana">
+  <h1>Cronograma</h1>
+  <p class="lede">Segunda a sexta: 2 blocos por dia. Sábado: 3 blocos. Domingo: descanso. Ao concluir a semana, avance o ciclo.</p>
+  <div class="panel inline">
+    <button class="primary" onclick="avancar(13)">Concluí esta semana, avançar o ciclo</button>
+    <button class="quiet" onclick="avancar(-13)">Voltar uma semana</button>
+    <button class="quiet" onclick="reiniciarCiclo()">Reiniciar ciclo</button>
+    <span class="muted" id="pos-info"></span>
+  </div>
+  <div id="semanas"></div>
+</section>
+
+<!-- SIMULADOS -->
+<section id="simulados">
+  <h1>Simulados</h1>
+  <p class="lede">Registre o tempo e a nota de cada simulado. O gráfico mostra se você está ganhando ritmo e precisão.</p>
+  <div class="panel">
+    <div class="form">
+      <div class="wide"><label for="sm-nome">Nome do simulado</label><input type="text" id="sm-nome" placeholder="Ex.: Simulado 1 — PCPE"></div>
+      <div><label for="sm-data">Data</label><input type="date" id="sm-data"></div>
+      <div><label for="sm-tempo">Tempo gasto (min)</label><input type="number" id="sm-tempo" min="1" value="60"></div>
+      <div><label for="sm-ac">Acertos</label><input type="number" id="sm-ac" min="0" value="0"></div>
+      <div><label for="sm-tot">Total de questões</label><input type="number" id="sm-tot" min="1" value="100"></div>
+      <div><button class="primary" onclick="addSim()">Salvar simulado</button></div>
+    </div>
+  </div>
+  <div class="panel"><h3>Evolução dos simulados (% de acerto)</h3><div id="grafico-sim"></div></div>
+  <div class="panel"><div class="scroll" id="sim-lista"></div></div>
+</section>
+
+<!-- QUESTÕES -->
+<section id="questoes">
+  <h1>Questões</h1>
+  <p class="lede">Registre cada lote de questões feito. O sistema mostra o seu aproveitamento por matéria.</p>
+  <div class="panel">
+    <div class="form">
+      <div><label for="q-data">Data</label><input type="date" id="q-data"></div>
+      <div class="wide"><label for="q-mat">Matéria</label><select id="q-mat"></select></div>
+      <div><label for="q-ac">Acertos</label><input type="number" id="q-ac" min="0" value="0"></div>
+      <div><label for="q-tot">Total</label><input type="number" id="q-tot" min="1" value="10"></div>
+      <div><button class="primary" onclick="addQ()">Registrar lote</button></div>
+    </div>
+  </div>
+  <div class="panel"><h3>Aproveitamento por matéria</h3><div id="q-grafico"></div></div>
+  <div class="panel"><div class="scroll" id="q-resumo"></div></div>
+  <div class="panel"><h3>Lotes registrados</h3><div class="scroll" id="q-lista"></div></div>
+</section>
+
+<!-- ERROS -->
+<section id="erros">
+  <h1>Caderno de erros</h1>
+  <p class="lede">Para cada erro, anote o motivo e a regra correta. Revise esta lista toda semana.</p>
+  <div class="panel">
+    <div class="form">
+      <div><label for="e-data">Data</label><input type="date" id="e-data"></div>
+      <div><label for="e-mat">Matéria</label><select id="e-mat"></select></div>
+      <div class="wide"><label for="e-ass">Assunto ou questão</label><input type="text" id="e-ass" placeholder="Ex.: prisão preventiva, art. 312"></div>
+      <div><label for="e-mot">Motivo do erro</label>
+        <select id="e-mot">
+          <option>Não sabia a regra</option>
+          <option>Confundi conceitos parecidos</option>
+          <option>Pegadinha na redação</option>
+          <option>Interpretação ou leitura</option>
+          <option>Distração</option>
+        </select></div>
+      <div class="wide"><label for="e-reg">Regra correta, com suas palavras</label><input type="text" id="e-reg" placeholder="Escreva a regra como você lembraria dela"></div>
+      <div><button class="primary" onclick="addErro()">Salvar erro</button></div>
+    </div>
+  </div>
+  <div class="panel"><div class="scroll" id="e-lista"></div></div>
+</section>
+
+<!-- REVISÃO -->
+<section id="revisao">
+  <h1>Revisão espaçada</h1>
+  <p class="lede">Registre o que estudou. O sistema marca revisões em 1, 7 e 30 dias.</p>
+  <div class="panel">
+    <div class="form">
+      <div><label for="s-data">Data do estudo</label><input type="date" id="s-data"></div>
+      <div><label for="s-mat">Matéria</label><select id="s-mat"></select></div>
+      <div class="wide"><label for="s-ass">Assunto estudado</label><input type="text" id="s-ass" placeholder="Ex.: crimes contra o patrimônio"></div>
+      <div><button class="primary" onclick="addEst()">Registrar estudo</button></div>
+    </div>
+  </div>
+  <div class="panel"><div class="scroll" id="r-lista"></div></div>
+</section>
+
+<!-- DADOS -->
+<section id="dados">
+  <h1>Dados</h1>
+  <p class="lede">Seu progresso é salvo automaticamente neste navegador. Use o backup para levar os dados para outro aparelho ou para não perder nada ao trocar de navegador.</p>
+  <div class="panel" id="sync-box"></div>
+  <div class="panel inline">
+    <button class="primary" onclick="exportar()">Exportar backup (.json)</button>
+    <label class="file">Importar backup<input type="file" accept="application/json" onchange="importar(this)" style="display:none"></label>
+    <button class="quiet" onclick="apagarTudo()">Apagar tudo</button>
+    <span class="muted" id="dados-msg"></span>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+/* ---------- Edital: matérias, pesos e tópicos ---------- */
+const MAT = [
+  {id:'pen', nome:'Direito Penal', peso:3, topicos:[
+    'Princípios e aplicação da lei penal','Fato típico e tipicidade','Ilicitude e excludentes',
+    'Culpabilidade','Concurso de pessoas','Crimes contra a pessoa',
+    'Crimes contra o patrimônio','Crimes contra a administração pública','Extinção da punibilidade']},
+  {id:'ppe', nome:'Processo Penal', peso:3, topicos:[
+    'Inquérito policial','Prisão e liberdade provisória','Provas','Ação penal',
+    'Competência','Questões e processos incidentes','Procedimentos (júri e juizados)']},
+  {id:'con', nome:'Direito Constitucional', peso:2, topicos:[
+    'Princípios fundamentais','Direitos e garantias fundamentais','Organização do Estado',
+    'Segurança pública (art. 144)','Administração pública (art. 37)','Ordem social e direitos humanos']},
+  {id:'leg', nome:'Legislação extravagante', peso:3, topicos:[
+    'Lei de Drogas (11.343/06)','Lei Maria da Penha (11.340/06)','ECA (8.069/90)',
+    'Abuso de autoridade (13.869/19)','Organizações criminosas (12.850/13)',
+    'Estatuto do Desarmamento (10.826/03)','Lei de Tortura (9.455/97)',
+    'Crimes hediondos (8.072/90)','Juizados Especiais (9.099/95)']},
+  {id:'adm', nome:'Direito Administrativo', peso:2, topicos:[
+    'Princípios da administração','Atos administrativos','Poderes administrativos',
+    'Agentes públicos e regime jurídico','Responsabilidade civil do Estado',
+    'Improbidade (8.429/92, alterada pela 14.230/21)']},
+  {id:'cri', nome:'Criminologia e direitos humanos', peso:1, topicos:[
+    'Teorias criminológicas','Vitimologia','Uso da força e atuação policial','Polícia comunitária']},
+  {id:'por', nome:'Português', peso:1, topicos:[
+    'Interpretação de texto','Ortografia e acentuação','Concordância','Regência','Crase','Pontuação','Redação oficial']},
+  {id:'rl', nome:'Raciocínio lógico', peso:1, topicos:[
+    'Proposições e conectivos','Tabela-verdade','Argumentos válidos','Sequências e lógica','Porcentagem e problemas','Probabilidade']},
+  {id:'inf', nome:'Informática', peso:1, topicos:[
+    'Sistema operacional','Internet e navegadores','Segurança da informação','Pacote Office',
+    'Crimes cibernéticos (12.737/12) e Marco Civil (12.965/14)']},
+  {id:'ger', nome:'Conhecimentos gerais e Pernambuco', peso:2, topicos:[
+    'Atualidades','História de Pernambuco','Geografia de Pernambuco',
+    'Constituição do Estado de Pernambuco','Estrutura da Polícia Civil de PE',
+    'Estatuto e carreira dos policiais civis de PE (conferir no edital)']}
+];
+const BY = Object.fromEntries(MAT.map(m=>[m.id,m]));
+const TOT = MAT.reduce((a,m)=>a+m.topicos.length,0);
+const STATUS = [['pendente','Pendente'],['estudando','Estudando'],['revisado','Revisado'],['dominado','Dominado']];
+const CICLO = (()=>{const out=[];const max=Math.max(...MAT.map(m=>m.peso));
+  for(let r=0;r<max;r++) for(const m of MAT) if(m.peso>r) out.push(m.id);
+  return out;})();
+const KEY = 'pcpe-estudos-v2';
+const META_PADRAO = 13; // horas por semana
+
+/* ---------- Estado e armazenamento ---------- */
+const padrao = () => ({prova:'',pos:0,top:{},q:[],e:[],est:[],ses:[],sim:[],respiro:[],cron:null,meta:META_PADRAO});
+function carregar(){
+  try{const r=localStorage.getItem(KEY);return r?Object.assign(padrao(),JSON.parse(r)):padrao();}
+  catch(e){return padrao();}
+}
+function salvar(){
+  S.atualizado = Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+  agendarSync();
+}
+let S = carregar();
+
+/* ---------- Utilidades ---------- */
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje = () => new Date().toLocaleDateString('en-CA');
+const addDias = (iso,n) => {const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.toLocaleDateString('en-CA');};
+const fmtData = iso => iso ? iso.split('-').reverse().join('/') : '';
+const fmtCurto = iso => iso ? iso.split('-').reverse().slice(0,2).join('/') : '';
+const pct = (a,b) => b ? Math.round(a*100/b) : 0;
+const optsMat = () => MAT.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join('');
+const fmtH = seg => (seg/3600).toFixed(1).replace('.',',')+' h';
+const fmtHMS = seg => {seg=Math.floor(seg);const h=Math.floor(seg/3600),m=Math.floor(seg%3600/60),s=seg%60;
+  return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':');};
+const semanaInicio = iso => {const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toLocaleDateString('en-CA');};
+
+/* ---------- Navegação ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.s));
+  renderTudo(); window.scrollTo(0,0);
+});
+
+/* ---------- Sessões e horas ---------- */
+const segDia = d => S.ses.filter(x=>x.data===d).reduce((a,x)=>a+x.seg,0);
+const segSemana = ini => {const fim=addDias(ini,6);return S.ses.filter(x=>x.data>=ini&&x.data<=fim).reduce((a,x)=>a+x.seg,0);};
+const segTotal = () => S.ses.reduce((a,x)=>a+x.seg,0);
+const segMateria = mid => S.ses.filter(x=>x.mat===mid).reduce((a,x)=>a+x.seg,0);
+const metaDaSemana = ini => S.respiro.includes(ini) ? S.meta/2 : S.meta;
+const estudouDia = d => segDia(d) >= 1800; // 30 min mínimos para contar o dia
+function sequencia(){
+  let d = hoje(); if(!estudouDia(d)) d = addDias(d,-1);
+  let n = 0;
+  for(let i=0;i<400;i++){
+    if(new Date(d+'T12:00:00').getDay()===0){ d=addDias(d,-1); continue; } // domingo não quebra nem conta
+    if(estudouDia(d)){ n++; d=addDias(d,-1); } else break;
+  }
+  return n;
+}
+const tempoCron = () => !S.cron ? 0 : S.cron.acum + (S.cron.ini ? Date.now()-S.cron.ini : 0);
+
+function cronIniciar(){
+  if(!S.cron){ S.cron={mat:document.getElementById('c-mat').value,acum:0,ini:Date.now()}; }
+  else if(!S.cron.ini){ S.cron.ini=Date.now(); }
+  salvar(); rHoras(); rInicio();
+}
+function cronPausar(){
+  if(S.cron && S.cron.ini){ S.cron.acum+=Date.now()-S.cron.ini; S.cron.ini=null; salvar(); rHoras(); rInicio(); }
+}
+function cronEncerrar(){
+  if(!S.cron) return;
+  const seg = Math.floor(tempoCron()/1000);
+  if(seg>=60){ S.ses.push({data:hoje(),mat:S.cron.mat,seg}); }
+  else { alert('A sessão tem menos de 1 minuto e não foi salva.'); }
+  S.cron=null; salvar(); rHoras(); rInicio();
+}
+function delSessao(i){ S.ses.splice(i,1); salvar(); rHoras(); rInicio(); }
+function toggleRespiro(){
+  const ini = semanaInicio(hoje());
+  const i = S.respiro.indexOf(ini);
+  if(i>=0) S.respiro.splice(i,1); else S.respiro.push(ini);
+  salvar(); rHoras(); rInicio();
+}
+
+function rHoras(){
+  const running = S.cron && S.cron.ini;
+  const seletor = S.cron ? `<div><label>Matéria da sessão</label><div style="padding:8px 0"><b>${esc(BY[S.cron.mat].nome)}</b></div></div>`
+                         : `<div><label for="c-mat">Matéria</label><select id="c-mat">${optsMat()}</select></div>`;
+  let botoes;
+  if(!S.cron) botoes = `<button class="primary" onclick="cronIniciar()">Iniciar</button>`;
+  else if(running) botoes = `<button class="quiet" onclick="cronPausar()">Pausar</button><button class="primary" onclick="cronEncerrar()">Encerrar e salvar</button>`;
+  else botoes = `<button class="primary" onclick="cronIniciar()">Continuar</button><button class="primary" onclick="cronEncerrar()">Encerrar e salvar</button>`;
+  document.getElementById('cron-box').innerHTML = `
+    <div class="inline" style="justify-content:space-between">
+      <div>${seletor}</div>
+      <div class="muted">${running?'Em andamento':(S.cron?'Pausado':'Parado')}</div>
+    </div>
+    <div class="relogio" id="c-display">${fmtHMS(tempoCron()/1000)}</div>
+    <div class="inline">${botoes}</div>`;
+
+  const h = hoje(), ini = semanaInicio(h);
+  const meta = metaDaSemana(ini), sem = segSemana(ini)/3600;
+  const pctMeta = Math.min(100, meta ? Math.round(sem*100/meta) : 0);
+  const msg = sem>=meta ? 'Meta da semana cumprida.' : `Faltam ${fmtH(meta*3600-segSemana(ini))} para a meta.`;
+  document.getElementById('totais').innerHTML = `
+    <div class="stats" style="margin-bottom:12px">
+      <div class="stat"><b>${fmtH(segDia(h))}</b><span>hoje</span></div>
+      <div class="stat"><b>${fmtH(segSemana(ini))}</b><span>esta semana (meta ${fmtH(meta*3600)})</span></div>
+      <div class="stat"><b>${fmtH(segTotal())}</b><span>total estudado</span></div>
+      <div class="stat"><b>${sequencia()}</b><span>dias seguidos (domingo não conta)</span></div>
+    </div>
+    <div class="muted">${msg}</div>
+    <div class="meta"><i style="width:${pctMeta}%"></i></div>
+    <div class="inline" style="margin-top:10px">
+      <button class="quiet" onclick="toggleRespiro()">${S.respiro.includes(ini)?'Desmarcar semana de respiro':'Marcar esta semana como respiro (meta reduzida)'}</button>
+      <span class="muted">Semana de respiro: meta pela metade, sem quebrar a sequência.</span>
+    </div>`;
+
+  // gráfico das últimas 8 semanas
+  const semanas=[]; for(let k=7;k>=0;k--) semanas.push(addDias(ini,-7*k));
+  document.getElementById('grafico-horas').innerHTML = svgBarras(
+    semanas.map(s=>Math.round(segSemana(s)/36)/100), semanas.map(fmtCurto), 'h', 'h');
+
+  document.getElementById('horas-materia').innerHTML = (()=>{
+    const t=segTotal();
+    return `<table><thead><tr><th>Matéria</th><th>Tempo</th><th>Parte</th></tr></thead><tbody>${
+      MAT.map(m=>{const s=segMateria(m.id);return `<tr><td>${esc(m.nome)}</td><td>${fmtH(s)}</td><td>${t?pct(s,t)+'%':'—'}</td></tr>`;}).join('')
+    }</tbody></table>`;
+  })();
+
+  const lista = S.ses.map((x,i)=>({...x,i})).reverse().slice(0,30);
+  document.getElementById('sessoes').innerHTML = lista.length
+    ? `<table><thead><tr><th>Data</th><th>Matéria</th><th>Duração</th><th></th></tr></thead><tbody>${lista.map(x=>`<tr>
+        <td>${fmtData(x.data)}</td><td>${esc(BY[x.mat].nome)}</td><td>${fmtHMS(x.seg)}</td>
+        <td><button class="quiet" onclick="delSessao(${x.i})">Remover</button></td></tr>`).join('')}</tbody></table>`
+    : `<p class="muted">Nenhuma sessão ainda. Inicie o cronômetro para começar.</p>`;
+}
+
+// Atualiza só o relógio a cada segundo, sem redesenhar o resto
+setInterval(()=>{ const el=document.getElementById('c-display'); if(el && S.cron && S.cron.ini) el.textContent=fmtHMS(tempoCron()/1000); },1000);
+
+/* ---------- Gráficos em SVG ---------- */
+function svgBarras(vals,labels,max,unit){
+  const W=560,H=200,pad=30; const n=vals.length||1; const bw=(W-pad*2)/n;
+  const mx=Math.max(max?0:0,...vals,1);
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de barras">`;
+  s+=`<line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" style="stroke:var(--line)"/>`;
+  vals.forEach((v,i)=>{
+    const h=(H-pad-24)*(v/mx), x=pad+i*bw+bw*0.18, y=H-pad-h, w=bw*0.64;
+    s+=`<rect x="${x}" y="${y}" width="${w}" height="${Math.max(h,0)}" style="fill:var(--rust)"><title>${esc(labels[i])}: ${v}${unit||''}</title></rect>`;
+    s+=`<text x="${x+w/2}" y="${H-pad+15}" text-anchor="middle" font-size="11" style="fill:var(--mut)">${esc(labels[i])}</text>`;
+    if(v) s+=`<text x="${x+w/2}" y="${y-5}" text-anchor="middle" font-size="11" style="fill:var(--ink)">${v}${unit||''}</text>`;
+  });
+  return s+'</svg>';
+}
+
+/* ---------- Edital ---------- */
+const kTop = (mid,i) => mid+':'+i;
+const statusOf = (mid,i) => S.top[kTop(mid,i)] || 'pendente';
+function setStatus(k,v){ S.top[k]=v; salvar(); rEdital(); rInicio(); }
+function rEdital(){
+  document.getElementById('edital-lista').innerHTML = MAT.map(m=>{
+    const feitos = m.topicos.filter((_,i)=>['revisado','dominado'].includes(statusOf(m.id,i))).length;
+    return `<div class="panel">
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+        <h2 style="margin:0">${esc(m.nome)}</h2>
+        <div style="display:flex;gap:10px;align-items:center;min-width:200px"><span class="muted">${feitos}/${m.topicos.length}</span><div class="bar" style="flex:1"><i style="width:${pct(feitos,m.topicos.length)}%"></i></div></div>
+      </div>
+      <table><tbody>${m.topicos.map((t,i)=>`<tr>
+        <td>${esc(t)}</td>
+        <td style="width:170px"><select onchange="setStatus('${kTop(m.id,i)}',this.value)">
+          ${STATUS.map(([v,l])=>`<option value="${v}" ${statusOf(m.id,i)===v?'selected':''}>${l}</option>`).join('')}
+        </select></td></tr>`).join('')}</tbody></table>
+    </div>`;}).join('');
+}
+
+/* ---------- Painel ---------- */
+function rInicio(){
+  const feitos = Object.values(S.top).filter(v=>v==='revisado'||v==='dominado').length;
+  const qAc = S.q.reduce((a,x)=>a+x.ac,0), qTot = S.q.reduce((a,x)=>a+x.tot,0);
+  const h = hoje(), ini = semanaInicio(h);
+  const atrasadas = revisoesLista().filter(r=>!r.feito && r.data<h).length;
+  const dias = S.prova ? Math.ceil((new Date(S.prova+'T12:00:00')-new Date())/86400000) : null;
+  const meta = metaDaSemana(ini);
+  document.getElementById('banner').innerHTML = S.cron
+    ? `<div class="panel" style="border-left:3px solid var(--rust)"><b>Sessão em andamento:</b> ${esc(BY[S.cron.mat].nome)} · <span class="muted">${S.cron.ini?'rodando':'pausada'}</span> · <a href="#" onclick="event.preventDefault();document.querySelector('nav button[data-s=horas]').click()">abrir cronômetro</a></div>`
+    : '';
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><b>${dias===null?'—':(dias<0?'Passou':dias)}</b><span>${dias===null?'sem data da prova':'dias até a prova'}</span></div>
+    <div class="stat"><b>${fmtH(segSemana(ini))}</b><span>esta semana, de ${fmtH(meta*3600)}</span></div>
+    <div class="stat"><b>${sequencia()}</b><span>dias seguidos de estudo</span></div>
+    <div class="stat"><b>${pct(feitos,TOT)}%</b><span>do edital revisado ou dominado</span></div>
+    <div class="stat"><b>${pct(qAc,qTot)}%</b><span>de acerto em ${qTot} questões</span></div>
+    <div class="stat"><b class="${atrasadas?'bad':''}">${atrasadas}</b><span>revisões atrasadas</span></div>`;
+  const p = CICLO[S.pos % CICLO.length];
+  document.getElementById('proximo').innerHTML = `<p style="margin:0 0 6px"><b>${esc(BY[p].nome)}</b></p><p class="muted" style="margin:0">Próximo bloco do ciclo. Avança a cada semana concluída.</p>`;
+  const porMat = MAT.map(m=>{const r=S.q.filter(x=>x.mat===m.id);const a=r.reduce((s,x)=>s+x.ac,0),t=r.reduce((s,x)=>s+x.tot,0);return {m,p:pct(a,t),t};}).filter(x=>x.t>0).sort((a,b)=>a.p-b.p);
+  document.getElementById('reforco').innerHTML = porMat.length
+    ? `<p style="margin:0 0 6px">Menor aproveitamento: <b>${esc(porMat[0].m.nome)}</b> (${porMat[0].p}%).</p><p class="muted" style="margin:0">Faça um lote extra dessa matéria esta semana e revise o caderno de erros dela.</p>`
+    : `<p class="muted" style="margin:0">Registre questões em “Questões” para ver onde reforçar.</p>`;
+}
+
+/* ---------- Ciclo ---------- */
+function rCiclo(){
+  const linhas = MAT.map(m=>`<tr><td>${esc(m.nome)}</td><td><span class="tag">peso ${m.peso}</span></td><td>${m.peso} h por ciclo</td></tr>`).join('');
+  document.getElementById('ciclo-tabela').innerHTML = `
+    <div class="scroll"><table><thead><tr><th>Matéria</th><th>Peso</th><th>Tempo por ciclo</th></tr></thead><tbody>${linhas}</tbody></table></div>
+    <p class="muted" style="margin-top:14px">Um ciclo tem ${CICLO.length} blocos, ou ${CICLO.length} horas. Com 2 horas por dia útil e 3 aos sábados, dura cerca de ${Math.ceil(CICLO.length/13)} semanas. Ao terminar, comece outro. Assim você revisa tudo várias vezes.</p>`;
+}
+
+/* ---------- Cronograma ---------- */
+function planoSemanas(n){
+  const dias=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  let p=S.pos; const semanas=[];
+  for(let w=0;w<n;w++){
+    semanas.push(dias.map(d=>{const k=d==='Sábado'?3:2;const b=[];for(let i=0;i<k;i++){b.push(CICLO[p%CICLO.length]);p++;}return {d,b};}));
+  }
+  return semanas;
+}
+function avancar(n){ S.pos=Math.max(0,S.pos+n); salvar(); rSemana(); rInicio(); }
+function reiniciarCiclo(){ S.pos=0; salvar(); rSemana(); rInicio(); }
+function rSemana(){
+  document.getElementById('pos-info').textContent = `Bloco atual do ciclo: ${(S.pos%CICLO.length)+1} de ${CICLO.length}`;
+  document.getElementById('semanas').innerHTML = planoSemanas(4).map((sem,wi)=>`
+    <h2 style="margin:22px 0 10px">Semana ${wi+1}</h2>
+    <div class="week">
+      ${sem.map(x=>`<div class="day"><h3>${x.d}</h3>${x.b.map(id=>`<div class="blk">${esc(BY[id].nome)}</div>`).join('')}</div>`).join('')}
+      <div class="day"><h3>Domingo</h3><div class="rest">Descanso</div></div>
+    </div>`).join('');
+}
+
+/* ---------- Simulados ---------- */
+function addSim(){
+  const nome=document.getElementById('sm-nome').value.trim()||'Simulado';
+  const data=document.getElementById('sm-data').value||hoje();
+  const tempo=+document.getElementById('sm-tempo').value, ac=+document.getElementById('sm-ac').value, tot=+document.getElementById('sm-tot').value;
+  if(!(tot>0)||ac<0||ac>tot){alert('Confira: acertos não pode passar do total, e o total precisa ser maior que zero.');return;}
+  S.sim.push({nome,data,tempo,ac,tot}); salvar();
+  document.getElementById('sm-nome').value=''; document.getElementById('sm-ac').value=0;
+  rSim(); rInicio();
+}
+function delSim(i){ S.sim.splice(i,1); salvar(); rSim(); rInicio(); }
+function rSim(){
+  if(!document.getElementById('sm-data').value) document.getElementById('sm-data').value=hoje();
+  const ord = S.sim.map((x,i)=>({...x,i})).sort((a,b)=>a.data.localeCompare(b.data));
+  document.getElementById('grafico-sim').innerHTML = ord.length
+    ? svgBarras(ord.map(x=>pct(x.ac,x.tot)), ord.map(x=>fmtCurto(x.data)), '', '%')
+    : `<p class="muted">Registre um simulado para ver a evolução.</p>`;
+  document.getElementById('sim-lista').innerHTML = ord.length
+    ? `<table><thead><tr><th>Data</th><th>Simulado</th><th>Tempo</th><th>Acertos</th><th>%</th><th></th></tr></thead><tbody>${ord.map(x=>`<tr>
+        <td>${fmtData(x.data)}</td><td>${esc(x.nome)}</td><td>${x.tempo} min</td><td>${x.ac}/${x.tot}</td><td>${pct(x.ac,x.tot)}%</td>
+        <td><button class="quiet" onclick="delSim(${x.i})">Remover</button></td></tr>`).join('')}</tbody></table>`
+    : `<p class="muted">Nenhum simulado registrado ainda.</p>`;
+}
+
+/* ---------- Questões ---------- */
+function addQ(){
+  const mat=document.getElementById('q-mat').value, data=document.getElementById('q-data').value||hoje();
+  const ac=+document.getElementById('q-ac').value, tot=+document.getElementById('q-tot').value;
+  if(!(tot>0)||ac<0||ac>tot){alert('Confira: acertos não pode passar do total, e o total precisa ser maior que zero.');return;}
+  S.q.push({data,mat,ac,tot}); salvar();
+  document.getElementById('q-ac').value=0; document.getElementById('q-tot').value=10;
+  rQuestoes(); rInicio();
+}
+function delQ(i){ S.q.splice(i,1); salvar(); rQuestoes(); rInicio(); }
+function rQuestoes(){
+  document.getElementById('q-mat').innerHTML=optsMat();
+  if(!document.getElementById('q-data').value) document.getElementById('q-data').value=hoje();
+  const dados = MAT.map(m=>{const r=S.q.filter(x=>x.mat===m.id);const a=r.reduce((s,x)=>s+x.ac,0),t=r.reduce((s,x)=>s+x.tot,0);return {m,a,t,p:pct(a,t)};});
+  document.getElementById('q-grafico').innerHTML = S.q.length
+    ? svgBarras(dados.map(d=>d.p), dados.map(d=>d.m.nome.split(' ')[0].slice(0,6)), '', '%')
+    : `<p class="muted">Registre questões para ver o gráfico por matéria.</p>`;
+  document.getElementById('q-resumo').innerHTML = `<h3>Detalhe</h3><table><thead><tr><th>Matéria</th><th>Questões</th><th>Acertos</th><th>Aproveitamento</th></tr></thead><tbody>${
+    dados.map(d=>`<tr><td>${esc(d.m.nome)}</td><td>${d.t}</td><td>${d.a}</td><td style="width:160px"><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${d.p}%"></i></div><span>${d.t?d.p+'%':'—'}</span></div></td></tr>`).join('')
+  }</tbody></table>`;
+  document.getElementById('q-lista').innerHTML = S.q.length
+    ? `<table><thead><tr><th>Data</th><th>Matéria</th><th>Acertos</th><th></th></tr></thead><tbody>${S.q.map((x,i)=>`<tr><td>${fmtData(x.data)}</td><td>${esc(BY[x.mat].nome)}</td><td>${x.ac}/${x.tot}</td><td><button class="quiet" onclick="delQ(${i})">Remover</button></td></tr>`).join('')}</tbody></table>`
+    : `<p class="muted">Nenhum lote registrado ainda.</p>`;
+}
+
+/* ---------- Caderno de erros ---------- */
+function addErro(){
+  const ass=document.getElementById('e-ass').value.trim();
+  if(!ass){alert('Escreva o assunto ou a questão errada.');return;}
+  S.e.push({data:document.getElementById('e-data').value||hoje(),mat:document.getElementById('e-mat').value,ass,mot:document.getElementById('e-mot').value,reg:document.getElementById('e-reg').value.trim()});
+  salvar();
+  document.getElementById('e-ass').value=''; document.getElementById('e-reg').value='';
+  rErros();
+}
+function delErro(i){ S.e.splice(i,1); salvar(); rErros(); }
+function rErros(){
+  document.getElementById('e-mat').innerHTML=optsMat();
+  if(!document.getElementById('e-data').value) document.getElementById('e-data').value=hoje();
+  const ord = S.e.map((x,i)=>({...x,i})).sort((a,b)=>b.data.localeCompare(a.data));
+  document.getElementById('e-lista').innerHTML = ord.length
+    ? `<table><thead><tr><th>Data</th><th>Matéria e assunto</th><th>Motivo</th><th>Regra correta</th><th></th></tr></thead><tbody>${ord.map(x=>`<tr>
+        <td>${fmtData(x.data)}</td><td><b>${esc(BY[x.mat].nome)}</b><br>${esc(x.ass)}</td>
+        <td>${esc(x.mot)}</td><td>${esc(x.reg)||'<span class="muted">—</span>'}</td>
+        <td><button class="quiet" onclick="delErro(${x.i})">Remover</button></td></tr>`).join('')}</tbody></table>`
+    : `<p class="muted">Nenhum erro registrado. Quando errar, anote aqui com o motivo.</p>`;
+}
+
+/* ---------- Revisão espaçada ---------- */
+function addEst(){
+  const ass=document.getElementById('s-ass').value.trim();
+  if(!ass){alert('Escreva o assunto estudado.');return;}
+  S.est.push({data:document.getElementById('s-data').value||hoje(),mat:document.getElementById('s-mat').value,ass,rev:[false,false,false]});
+  salvar(); document.getElementById('s-ass').value='';
+  rRevisao(); rInicio();
+}
+function revisoesLista(){
+  const out=[];
+  S.est.forEach((x,ix)=>[1,7,30].forEach((n,j)=>out.push({ix,j,n,data:addDias(x.data,n),mat:x.mat,ass:x.ass,feito:!!(x.rev&&x.rev[j])})));
+  return out.sort((a,b)=>a.data.localeCompare(b.data));
+}
+function toggleRev(ix,j){ S.est[ix].rev[j]=!S.est[ix].rev[j]; salvar(); rRevisao(); rInicio(); }
+function rRevisao(){
+  document.getElementById('s-mat').innerHTML=optsMat();
+  if(!document.getElementById('s-data').value) document.getElementById('s-data').value=hoje();
+  const h=hoje(), lista=revisoesLista();
+  document.getElementById('r-lista').innerHTML = lista.length
+    ? `<table><thead><tr><th>Revisar em</th><th>Intervalo</th><th>Matéria e assunto</th><th>Feito</th></tr></thead><tbody>${lista.map(r=>{
+        const st = r.feito ? '<span class="ok">Feito</span>' : r.data<h ? '<span class="bad">Atrasada</span>' : r.data===h ? '<span class="warn">Hoje</span>' : '<span class="muted">Agendada</span>';
+        return `<tr><td>${fmtData(r.data)}</td><td>${r.n} dia${r.n>1?'s':''}</td><td><b>${esc(BY[r.mat].nome)}</b><br>${esc(r.ass)}</td>
+          <td><input type="checkbox" style="width:auto" ${r.feito?'checked':''} onchange="toggleRev(${r.ix},${r.j})"> ${st}</td></tr>`;}).join('')}</tbody></table>`
+    : `<p class="muted">Nenhum estudo registrado. Cada assunto gera revisões em 1, 7 e 30 dias.</p>`;
+}
+
+/* ---------- Dados ---------- */
+function exportar(){
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup_estudos_pcpe_'+hoje()+'.json';a.click();
+  document.getElementById('dados-msg').textContent='Backup baixado.';
+}
+function importar(input){
+  const f=input.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{try{ S=Object.assign(padrao(),JSON.parse(r.result)); salvar(); renderTudo();
+      document.getElementById('dados-msg').textContent='Backup importado.';
+    }catch(e){ document.getElementById('dados-msg').textContent='Arquivo inválido.'; }};
+  r.readAsText(f);
+}
+function apagarTudo(){
+  if(!confirm('Apagar todos os dados deste navegador? Esta ação não pode ser desfeita.')) return;
+  S=padrao(); salvar(); renderTudo();
+  document.getElementById('dados-msg').textContent='Dados apagados.';
+}
+
+/* ---------- Sincronização entre aparelhos (Supabase) ---------- */
+// Preencha com os dados de Project Settings, API do seu projeto Supabase.
+const SUPA_URL = 'https://SEU-PROJETO.supabase.co';
+const SUPA_KEY = 'SUA-CHAVE-PUBLICA-ANON';
+const SYNC_ATIVO = !SUPA_URL.includes('SEU-PROJETO');
+const sb = (SYNC_ATIVO && window.supabase) ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
+let usuario = null, timerSync = null;
+
+function msgSync(t){ const el=document.getElementById('sync-msg'); if(el) el.textContent=t; }
+function agendarSync(){ if(!sb||!usuario) return; clearTimeout(timerSync); timerSync=setTimeout(enviar,1500); }
+
+async function enviar(){
+  if(!sb||!usuario) return;
+  const {cron, ...dados} = S; // o cronômetro em andamento fica só neste aparelho
+  const {error} = await sb.from('progresso').upsert({
+    user_id: usuario.id, dados, atualizado_em: new Date(S.atualizado||Date.now()).toISOString()
+  });
+  msgSync(error ? 'Erro ao sincronizar: '+error.message : 'Sincronizado às '+new Date().toLocaleTimeString('pt-BR'));
+}
+
+async function baixar(){
+  if(!sb||!usuario) return;
+  const {data, error} = await sb.from('progresso').select('dados, atualizado_em').eq('user_id', usuario.id).maybeSingle();
+  if(error){ msgSync('Erro ao carregar: '+error.message); return; }
+  if(!data){ await enviar(); return; }
+  const remoto = new Date(data.atualizado_em).getTime();
+  if(remoto > (S.atualizado||0)){
+    // a versão da nuvem é mais recente: ela passa a valer neste aparelho
+    S = Object.assign(padrao(), data.dados, {cron:S.cron, atualizado:remoto});
+    try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+    renderTudo(); msgSync('Dados trazidos da nuvem.');
+  } else {
+    await enviar(); // este aparelho tem a versão mais recente
+  }
+}
+
+async function entrar(){
+  if(!sb) return;
+  const email = document.getElementById('sync-email').value.trim();
+  if(!email){ msgSync('Digite seu e-mail.'); return; }
+  const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo: location.href.split('#')[0]}});
+  msgSync(error ? 'Erro: '+error.message : 'Link enviado para '+email+'. Abra o e-mail e clique no link.');
+}
+
+async function sair(){ if(sb) await sb.auth.signOut(); usuario=null; rDados(); }
+
+function rDados(){
+  const box=document.getElementById('sync-box'); if(!box) return;
+  if(!SYNC_ATIVO){
+    box.innerHTML=`<h3>Sincronização</h3><p class="muted">Ainda não configurada. Coloque a URL e a chave pública do Supabase no código.</p>`;
+    return;
+  }
+  box.innerHTML = usuario
+    ? `<h3>Sincronização</h3>
+       <p class="muted">Conectado como <b>${esc(usuario.email)}</b>. Os dados são enviados automaticamente a cada alteração.</p>
+       <div class="inline"><button class="quiet" onclick="enviar()">Sincronizar agora</button><button class="quiet" onclick="sair()">Sair</button><span class="muted" id="sync-msg"></span></div>`
+    : `<h3>Sincronização entre aparelhos</h3>
+       <p class="muted">Entre com seu e-mail para usar o mesmo progresso no celular e no computador. Você recebe um link, sem senha.</p>
+       <div class="inline"><input type="email" id="sync-email" placeholder="seu@email.com" style="max-width:280px"><button class="primary" onclick="entrar()">Enviar link de acesso</button><span class="muted" id="sync-msg"></span></div>`;
+}
+
+if(sb){
+  sb.auth.onAuthStateChange((_ev, sess)=>{
+    usuario = sess?.user || null;
+    rDados();
+    if(usuario) baixar();
+  });
+} else {
+  rDados();
+}
+
+/* ---------- Render geral ---------- */
+function renderTudo(){
+  document.getElementById('prova').value=S.prova||'';
+  rInicio(); rHoras(); rEdital(); rCiclo(); rSemana(); rSim(); rQuestoes(); rErros(); rRevisao(); rDados();
+}
+renderTudo();
+
+/* ---------- Instalação como app (PWA) ---------- */
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
